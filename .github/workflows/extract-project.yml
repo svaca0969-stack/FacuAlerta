@@ -1,47 +1,12 @@
-
-name: Extract FacuAlerta project
-
-on:
-  push:
-    branches:
-      - principal
-
-permissions:
-  contents: write
-
-jobs:
-  extract:
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
       - name: Find and extract ZIP
         run: |
-          zip_file="$(find . -type f -iname '*.zip' -not -path './.git/*' | head -n 1)"
+          zip_file="$(find . -maxdepth 1 -type f -iname '*.zip' | head -n 1)"
 
           if [ -z "$zip_file" ]; then
-            echo "No ZIP file found."
-            exit 0
+            echo "No ZIP found in repository root."
+            exit 1
           fi
 
           echo "Extracting: $zip_file"
           unzip -o "$zip_file" -d .
-
           rm -f "$zip_file"
-
-      - name: Commit extracted files
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
-          git add -A
-
-          if git diff --cached --quiet; then
-            echo "No changes to commit."
-            exit 0
-          fi
-
-          git commit -m "Extract latest ZIP project"
-          git push
